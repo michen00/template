@@ -108,9 +108,7 @@ def test_the_app_token_asks_only_for_what_the_merge_call_needs() -> None:
 def test_the_approval_script_is_checked_out_before_it_is_sourced() -> None:
     """The approval script is on disk before the step that sources it runs."""
     approve = _WORKFLOW.index('      - name: Approve the runs this catch-up caused\n')
-    checkout = _WORKFLOW.rindex(
-        '      - name: Check out the approval script\n', 0, approve
-    )
+    checkout = _WORKFLOW.index('      - name: Check out the approval script\n')
     assert checkout < approve
     block = _WORKFLOW[checkout:approve]
     assert 'uses: actions/checkout@' in block
@@ -498,7 +496,7 @@ def test_a_refusal_that_is_neither_204_nor_409_is_reported_rather_than_read_as_c
     assert recorded.split()[:2] == ['31', 'feat/pr-31']
     assert '403' in recorded
     assert verify.returncode != 0
-    assert '31' in output
+    assert 'PR #31' in output
     # The operator needs the status to tell a fault from an up-to-date branch, and
     # the branch name to re-run the merge by hand without looking it up first.
     assert '403' in output
