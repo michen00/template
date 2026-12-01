@@ -200,6 +200,8 @@ def _run_approve_step(  # noqa: PLR0913 -- one keyword per API answer the stub g
         ['bash', '-c', script],
         env={
             **os.environ,
+            # At 1, sourcing the script also runs its direct-run mode.
+            'APPROVE_BOT_GATED_MAIN': '',
             'PATH': f'{_fake_gh(tmp_path)}{os.pathsep}{os.environ["PATH"]}',
             'GITHUB_WORKSPACE': str(Path(__file__).resolve().parents[1]),
             'PR_CATCHUP_DIR': str(tmp_path),
