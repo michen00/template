@@ -578,17 +578,24 @@ def test_a_head_with_no_required_check_runs_fails_rather_than_warns(
 
 
 def test_a_head_whose_runs_are_ungated_stays_green(tmp_path: Path) -> None:
-    """Runs that exist and are not held need nothing, and the step passes.
+    """Runs that exist and are not held need nothing, and the catch-up run passes.
 
     This is the shape the repository takes if the gate is ever lifted or the update
     is pushed with an App identity: runs appear and report on their own. A bare
     "no gated run found means failure" rule would turn every catch-up red here.
     """
     approve = _run_approve_step(tmp_path, f'31 {"d" * 40}\n', pr_runs='4', all_runs='6')
+    gated, silent, blind = (
+        (tmp_path / f'pr-catchup-{kind}.txt').read_text(encoding='utf-8')
+        for kind in ('gated', 'silent', 'blind')
+    )
+    verify = _run_verification_step(
+        tmp_path, gated_lines=gated, silent_lines=silent, blind_lines=blind
+    )
 
     assert approve.returncode == 0
-    assert (tmp_path / 'pr-catchup-silent.txt').read_text(encoding='utf-8') == ''
-    assert (tmp_path / 'pr-catchup-gated.txt').read_text(encoding='utf-8') == ''
+    assert (gated, silent, blind) == ('', '', '')
+    assert verify.returncode == 0
 
 
 def test_a_blind_approval_pass_is_reported_apart_from_a_confirmed_gate(
@@ -686,10 +693,10 @@ def test_nothing_runs_this_on_a_timer() -> None:
     assert 'cron:' not in _DIRECTIVES
 
 
-def test_it_can_still_be_asked_for() -> None:
+def test_a_push_to_main_and_a_manual_dispatch_start_it() -> None:
     """A push to main and a manual dispatch both start this workflow."""
     assert 'workflow_dispatch:' in _DIRECTIVES
-    assert 'push:' in _DIRECTIVES
+    assert 'push:\n    branches: [main]' in _DIRECTIVES
 
 
 def test_a_refused_app_merge_retries_with_the_default_token(tmp_path: Path) -> None:
