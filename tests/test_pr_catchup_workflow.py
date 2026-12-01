@@ -118,13 +118,6 @@ def test_the_approval_script_is_checked_out_before_it_is_sourced() -> None:
     )
 
 
-def test_only_same_repository_conflict_free_prs_are_updated() -> None:
-    """A fork-backed or conflicting PR never reaches the merge call."""
-    update = _extract_step_run('Update behind PR branches')
-    assert '.isCrossRepository == false' in update
-    assert '.mergeable != "CONFLICTING"' in update
-
-
 def test_the_listing_reaches_every_open_pr() -> None:
     """The listing is not capped at a page, so no candidate is silently skipped.
 
@@ -242,7 +235,9 @@ def _update_stub(tmp_path: Path) -> Path:
         dedent('''\
             #!/usr/bin/env python3
             """Answer the three calls the update loop makes; reject anything else."""
+            import json
             import os
+            import subprocess
             import sys
             from pathlib import Path
 
@@ -253,8 +248,22 @@ def _update_stub(tmp_path: Path) -> Path:
                 if os.environ["FAKE_LIST_FAILS"] == "yes":
                     print("gh: API rate limit exceeded (HTTP 403)", file=sys.stderr)
                     raise SystemExit(1)
-                for number in os.environ["FAKE_PRS"].split():
-                    print(number, f"feat/pr-{number}")
+                forks = os.environ["FAKE_FORKS"].split()
+                listed_conflicting = os.environ["FAKE_LISTED_CONFLICTING"].split()
+                unsettled = os.environ["FAKE_CONFLICTING"].split()
+                listing = [
+                    {
+                        "number": int(number),
+                        "headRefName": f"feat/pr-{number}",
+                        "isCrossRepository": number in forks,
+                        "mergeable": "CONFLICTING" if number in listed_conflicting
+                        else "UNKNOWN" if number in unsettled else "MERGEABLE",
+                    }
+                    for number in os.environ["FAKE_PRS"].split()
+                ]
+                # gh applies --jq itself, so the step's own filter runs here.
+                subprocess.run(["jq", "-r", args[args.index("--jq") + 1]],
+                               input=json.dumps(listing), text=True, check=True)
             elif args[:2] == ["pr", "view"]:
                 conflicting = args[2] in os.environ["FAKE_CONFLICTING"].split()
                 print("CONFLICTING" if conflicting else "MERGEABLE")
@@ -296,6 +305,8 @@ def _run_update_step(  # noqa: PLR0913 -- one keyword per way the merge call ans
     tmp_path: Path,
     *,
     prs: str = '31',
+    forks: str = '',
+    listed_conflicting: str = '',
     current: str = '',
     conflicting: str = '',
     withheld: str = '',
@@ -308,7 +319,9 @@ def _run_update_step(  # noqa: PLR0913 -- one keyword per way the merge call ans
 
     A PR named in none of `current`, `conflicting`, `withheld`, or `refused` is
     merged and moves to a new head. A `withheld` PR gets the same 409 as a
-    `conflicting` one, but GitHub reports it as mergeable.
+    `conflicting` one, but GitHub reports it as mergeable. The listing marks a PR
+    in `forks` as cross-repository, a PR in `listed_conflicting` as CONFLICTING,
+    and a `conflicting` PR as UNKNOWN.
 
     Returns:
         The finished step.
@@ -324,6 +337,8 @@ def _run_update_step(  # noqa: PLR0913 -- one keyword per way the merge call ans
             'REPO': _REPO,
             'FAKE_STATE': str(state),
             'FAKE_PRS': prs,
+            'FAKE_FORKS': forks,
+            'FAKE_LISTED_CONFLICTING': listed_conflicting,
             'FAKE_CURRENT': current,
             'FAKE_CONFLICTING': conflicting,
             'FAKE_WITHHELD': withheld,
@@ -389,6 +404,14 @@ def test_the_catchup_merge_commit_carries_a_conventional_subject(
     assert subject == 'chore: merge main into #31'
     assert findings.errors == []
     assert findings.warnings == []
+
+
+def test_only_same_repository_conflict_free_prs_are_updated(tmp_path: Path) -> None:
+    """A fork-backed or conflicting PR never reaches the merge call."""
+    _run_update_step(tmp_path, prs='31 32 33', forks='32', listed_conflicting='33')
+    calls = (tmp_path / 'state/merges.tsv').read_text(encoding='utf-8').splitlines()
+
+    assert [call.split('\t')[0] for call in calls] == ['feat/pr-31']
 
 
 def test_a_failed_pr_listing_turns_the_run_red(tmp_path: Path) -> None:
