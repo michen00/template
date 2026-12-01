@@ -4,8 +4,6 @@
 #          with CI-optimized versions for stricter checking and better GitHub output formatting.
 #
 
-# TODO: be less hacky; dynamically modifying at CI time is unsatisfying
-
 set -euo pipefail
 
 CONFIG_FILE=".pre-commit-config.yaml"
