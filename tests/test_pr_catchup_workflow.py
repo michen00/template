@@ -528,27 +528,30 @@ def test_a_refusal_that_is_neither_204_nor_409_is_reported_rather_than_read_as_c
     assert 'base=feat/pr-31' in output
 
 
+def test_verification_passes_when_nothing_stalled(tmp_path: Path) -> None:
+    """With nothing refused, blind, gated, or silent, the catch-up run stays green."""
+    result = _run_verification_step(tmp_path)
+
+    assert result.returncode == 0
+
+
 def test_verification_fails_when_a_caused_run_stays_gated(tmp_path: Path) -> None:
     """A caused run still held at the gate turns the catch-up run red."""
     blocked = _run_verification_step(tmp_path, gated_lines='30138052205 27\n')
-    cleared = _run_verification_step(tmp_path)
 
     assert blocked.returncode != 0
     assert '27' in blocked.stdout + blocked.stderr
-    assert cleared.returncode == 0
 
 
 def test_verification_fails_when_an_approval_pass_stayed_blind(tmp_path: Path) -> None:
     """An approval pass that could not confirm the gate turns the run red."""
     sha = 'd' * 40
     blocked = _run_verification_step(tmp_path, blind_lines=f'31 {sha}\n')
-    cleared = _run_verification_step(tmp_path)
     output = blocked.stdout + blocked.stderr
 
     assert blocked.returncode != 0
     assert '31' in output
     assert sha in output
-    assert cleared.returncode == 0
 
 
 def test_a_head_with_no_required_check_runs_fails_rather_than_warns(
