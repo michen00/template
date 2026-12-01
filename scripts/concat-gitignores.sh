@@ -364,11 +364,6 @@ cat >> "$OUTPUT_FILE" << 'EOF'
 # ignore a package's own bin/ directory, so re-include it.
 !src/*/bin
 !src/*/bin/**
-# `lib/` above (a build-output convention) would otherwise ignore this
-# repository's own shell helper library, silently: the files stay untracked and
-# `git add` says nothing about why.
-!scripts/lib/
-!scripts/lib/**
 # ...but the re-include is broad enough to bring back build artifacts with it,
 # so ignore those again. Last match wins, so these must follow the negations.
 src/*/bin/**/__pycache__/

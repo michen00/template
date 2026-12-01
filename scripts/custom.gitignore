@@ -2,6 +2,12 @@
 # scripts/concat-gitignores.sh. Patterns that suit any repository belong in that
 # script instead, so it can be synced between repositories unchanged.
 
+# The Python template's `lib/` (a build-output convention) would otherwise
+# ignore this repository's shell helper library, silently: the files stay
+# untracked and `git add` says nothing about why.
+!scripts/lib/
+!scripts/lib/**
+
 # Cursor rules
 .cursor/rules/
 

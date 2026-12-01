@@ -166,7 +166,7 @@ test_output_contains_builtin_tail() {
   "$SUT" "$url_file" --output "$output_file" --custom "$TEST_ROOT/absent.gitignore" > /dev/null
 
   assert_file_contains "$output_file" ".claude/settings.local.json"
-  assert_file_contains "$output_file" "!scripts/lib/"
+  assert_file_not_contains "$output_file" "!scripts/lib/"
   assert_file_contains "$output_file" "!src/*/bin"
   assert_file_not_contains "$output_file" "# spec-kit scaffolding"
 }
@@ -185,7 +185,7 @@ test_custom_file_is_appended() {
   assert_file_contains "$output_file" "# Plus local patterns from $custom_file"
   # Last match wins in gitignore, so the custom block has to follow the built-in
   # tail rather than precede it.
-  assert_line_order "$output_file" "!scripts/lib/" "marker-custom-pattern/"
+  assert_line_order "$output_file" "src/*/bin/**/*.py[cod]" "marker-custom-pattern/"
   assert_single_trailing_newline "$output_file"
 }
 
