@@ -40,15 +40,11 @@ EOF
   exit "${1:-0}"
 }
 
-# Default output file
 OUTPUT_FILE=".gitignore"
-
-# Variables
 INPUT_FILE=""
-# Repository-specific templates and patterns live beside this script rather than
-# inside it, so the script itself can be synced between repositories unchanged.
 TEMPLATES_FILE="$SCRIPT_DIR/gitignore-templates.txt"
 CUSTOM_FILE="$SCRIPT_DIR/custom.gitignore"
+
 ENTRIES=()
 URLS=()
 
@@ -130,13 +126,6 @@ if [[ -n $INPUT_FILE ]]; then
     echo "Input file not found: $INPUT_FILE" >&2
     exit 1
   fi
-# A pipe or a redirected file, rather than the broader "stdin is not a
-# terminal". A non-interactive parent hands this script a socket or a null
-# device, and the broader test was true for both: the read then either blocked
-# forever, measured on a socket, or reached end of file at once and exited with
-# "No URLs provided", measured on a null device. Neither shape is a pipe or a
-# file, so both now fall through to the default list below. An inherited pipe is
-# still read, which is what the usage above promises.
 elif [ -p /dev/stdin ] || [ -f /dev/stdin ]; then
   parse_input_stream
 elif [[ -f $TEMPLATES_FILE ]]; then
@@ -299,10 +288,10 @@ tr -d '\r' < "$OUTPUT_FILE" > "$NORMALIZE_TMP" || {
 }
 mv "$NORMALIZE_TMP" "$OUTPUT_FILE"
 
-# Ensure single trailing newline (collapse any trailing blank lines into exactly one newline)
 ensure_single_trailing_newline() {
   local file="$1"
   if command -v perl > /dev/null 2>&1; then
+    # collapse any trailing blank lines into exactly one newline
     perl -0777 -pi -e 's/\n*\z/\n/' "$file"
   else
     # Command substitution strips trailing newlines; print one newline back.
@@ -314,35 +303,19 @@ ensure_single_trailing_newline() {
 
 ensure_single_trailing_newline "$OUTPUT_FILE"
 
-# Add the ignore patterns that suit any repository. Tool and layout choices that
-# vary between repositories belong in the custom file appended below instead.
-# Quoted so the block is emitted verbatim: these are gitignore glob patterns, and
-# an unquoted heredoc would treat a `$` or a backtick in one as an expansion.
 cat >> "$OUTPUT_FILE" << 'EOF'
 
-# Claude user-specific settings
 .claude/settings.local.json
-
-# Directory for temporary files marked for deletion
 .delete-me/
-
-# Playwright MCP page snapshots and console logs, written to the working directory
 .playwright-mcp/
 
 !.gitkeep
-# `bin/` and `**/[Bb]in/*` above (virtualenv and Visual Studio) would otherwise
-# ignore a package's own bin/ directory, so re-include it.
 !src/*/bin
 !src/*/bin/**
-# ...but the re-include is broad enough to bring back build artifacts with it,
-# so ignore those again. Last match wins, so these must follow the negations.
 src/*/bin/**/__pycache__/
 src/*/bin/**/*.py[cod]
 EOF
 
-# Append the repository-specific patterns last so they win wherever they overlap
-# with a pattern above. Read before any output was written, so an unreadable or
-# empty file has already been reported.
 if [[ -n $CUSTOM_CONTENT ]]; then
   printf '\n%s\n' "$CUSTOM_CONTENT" >> "$OUTPUT_FILE"
   echo "Appended custom patterns from: $CUSTOM_FILE"
