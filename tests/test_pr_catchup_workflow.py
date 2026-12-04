@@ -109,9 +109,7 @@ def test_the_app_token_asks_only_for_what_the_merge_call_needs() -> None:
 def test_the_approval_script_is_checked_out_before_it_is_sourced() -> None:
     """The approval script is on disk before the step that sources it runs."""
     approve = _WORKFLOW.index('      - name: Approve the runs this catch-up caused\n')
-    checkout = _WORKFLOW.rindex(
-        '      - name: Check out the approval script\n', 0, approve
-    )
+    checkout = _WORKFLOW.index('      - name: Check out the approval script\n')
     assert checkout < approve
     block = _WORKFLOW[checkout:approve]
     assert 'uses: actions/checkout@' in block
@@ -119,13 +117,6 @@ def test_the_approval_script_is_checked_out_before_it_is_sourced() -> None:
     assert '.github/scripts/approve-bot-gated-runs.sh' in _extract_step_run(
         'Approve the runs this catch-up caused'
     )
-
-
-def test_only_same_repository_conflict_free_prs_are_updated() -> None:
-    """A fork-backed or conflicting PR never reaches the merge call."""
-    update = _extract_step_run('Update behind PR branches')
-    assert '.isCrossRepository == false' in update
-    assert '.mergeable != "CONFLICTING"' in update
 
 
 def test_the_listing_reaches_every_open_pr() -> None:
@@ -162,6 +153,8 @@ def _run_approve_step(  # noqa: PLR0913 -- one keyword per API answer the stub g
         ['bash', '-c', script],
         env={
             **os.environ,
+            # At 1, sourcing the script also runs its direct-run mode.
+            'APPROVE_BOT_GATED_MAIN': '',
             'PATH': f'{_fake_gh(tmp_path)}{os.pathsep}{os.environ["PATH"]}',
             'GITHUB_WORKSPACE': str(Path(__file__).resolve().parents[1]),
             'PR_CATCHUP_DIR': str(tmp_path),
@@ -197,7 +190,9 @@ def _update_stub(tmp_path: Path) -> Path:
         dedent('''\
             #!/usr/bin/env python3
             """Answer the three calls the update loop makes; reject anything else."""
+            import json
             import os
+            import subprocess
             import sys
             from pathlib import Path
 
@@ -208,8 +203,22 @@ def _update_stub(tmp_path: Path) -> Path:
                 if os.environ["FAKE_LIST_FAILS"] == "yes":
                     print("gh: API rate limit exceeded (HTTP 403)", file=sys.stderr)
                     raise SystemExit(1)
-                for number in os.environ["FAKE_PRS"].split():
-                    print(number, f"feat/pr-{number}")
+                forks = os.environ["FAKE_FORKS"].split()
+                listed_conflicting = os.environ["FAKE_LISTED_CONFLICTING"].split()
+                unsettled = os.environ["FAKE_CONFLICTING"].split()
+                listing = [
+                    {
+                        "number": int(number),
+                        "headRefName": f"feat/pr-{number}",
+                        "isCrossRepository": number in forks,
+                        "mergeable": "CONFLICTING" if number in listed_conflicting
+                        else "UNKNOWN" if number in unsettled else "MERGEABLE",
+                    }
+                    for number in os.environ["FAKE_PRS"].split()
+                ]
+                # gh applies --jq itself, so the step's own filter runs here.
+                subprocess.run(["jq", "-r", args[args.index("--jq") + 1]],
+                               input=json.dumps(listing), text=True, check=True)
             elif args[:2] == ["pr", "view"]:
                 conflicting = args[2] in os.environ["FAKE_CONFLICTING"].split()
                 print("CONFLICTING" if conflicting else "MERGEABLE")
@@ -251,6 +260,8 @@ def _run_update_step(  # noqa: PLR0913 -- one keyword per way the merge call ans
     tmp_path: Path,
     *,
     prs: str = '31',
+    forks: str = '',
+    listed_conflicting: str = '',
     current: str = '',
     conflicting: str = '',
     withheld: str = '',
@@ -263,7 +274,9 @@ def _run_update_step(  # noqa: PLR0913 -- one keyword per way the merge call ans
 
     A PR named in none of `current`, `conflicting`, `withheld`, or `refused` is
     merged and moves to a new head. A `withheld` PR gets the same 409 as a
-    `conflicting` one, but GitHub reports it as mergeable.
+    `conflicting` one, but GitHub reports it as mergeable. The listing marks a PR
+    in `forks` as cross-repository, a PR in `listed_conflicting` as CONFLICTING,
+    and a `conflicting` PR as UNKNOWN.
 
     Returns:
         The finished step.
@@ -279,6 +292,8 @@ def _run_update_step(  # noqa: PLR0913 -- one keyword per way the merge call ans
             'REPO': _REPO,
             'FAKE_STATE': str(state),
             'FAKE_PRS': prs,
+            'FAKE_FORKS': forks,
+            'FAKE_LISTED_CONFLICTING': listed_conflicting,
             'FAKE_CURRENT': current,
             'FAKE_CONFLICTING': conflicting,
             'FAKE_WITHHELD': withheld,
@@ -344,6 +359,14 @@ def test_the_catchup_merge_commit_carries_a_conventional_subject(
     assert subject == 'chore: merge main into #31'
     assert findings.errors == []
     assert findings.warnings == []
+
+
+def test_only_same_repository_conflict_free_prs_are_updated(tmp_path: Path) -> None:
+    """A fork-backed or conflicting PR never reaches the merge call."""
+    _run_update_step(tmp_path, prs='31 32 33', forks='32', listed_conflicting='33')
+    calls = (tmp_path / 'state/merges.tsv').read_text(encoding='utf-8').splitlines()
+
+    assert [call.split('\t')[0] for call in calls] == ['feat/pr-31']
 
 
 def test_a_failed_pr_listing_turns_the_run_red(tmp_path: Path) -> None:
@@ -451,34 +474,37 @@ def test_a_refusal_that_is_neither_204_nor_409_is_reported_rather_than_read_as_c
     assert recorded.split()[:2] == ['31', 'feat/pr-31']
     assert '403' in recorded
     assert verify.returncode != 0
-    assert '31' in output
+    assert 'PR #31' in output
     # The operator needs the status to tell a fault from an up-to-date branch, and
     # the branch name to re-run the merge by hand without looking it up first.
     assert '403' in output
     assert 'base=feat/pr-31' in output
 
 
+def test_verification_passes_when_nothing_stalled(tmp_path: Path) -> None:
+    """With nothing refused, blind, gated, or silent, the catch-up run stays green."""
+    result = _run_verification_step(tmp_path)
+
+    assert result.returncode == 0
+
+
 def test_verification_fails_when_a_caused_run_stays_gated(tmp_path: Path) -> None:
     """A caused run still held at the gate turns the catch-up run red."""
     blocked = _run_verification_step(tmp_path, gated_lines='30138052205 27\n')
-    cleared = _run_verification_step(tmp_path)
 
     assert blocked.returncode != 0
     assert '27' in blocked.stdout + blocked.stderr
-    assert cleared.returncode == 0
 
 
 def test_verification_fails_when_an_approval_pass_stayed_blind(tmp_path: Path) -> None:
     """An approval pass that could not confirm the gate turns the run red."""
     sha = 'd' * 40
     blocked = _run_verification_step(tmp_path, blind_lines=f'31 {sha}\n')
-    cleared = _run_verification_step(tmp_path)
     output = blocked.stdout + blocked.stderr
 
     assert blocked.returncode != 0
     assert '31' in output
     assert sha in output
-    assert cleared.returncode == 0
 
 
 def test_a_head_with_no_required_check_runs_fails_rather_than_warns(
@@ -505,17 +531,24 @@ def test_a_head_with_no_required_check_runs_fails_rather_than_warns(
 
 
 def test_a_head_whose_runs_are_ungated_stays_green(tmp_path: Path) -> None:
-    """Runs that exist and are not held need nothing, and the step passes.
+    """Runs that exist and are not held need nothing, and the catch-up run passes.
 
     This is the shape the repository takes if the gate is ever lifted or the update
     is pushed with an App identity: runs appear and report on their own. A bare
     "no gated run found means failure" rule would turn every catch-up red here.
     """
     approve = _run_approve_step(tmp_path, f'31 {"d" * 40}\n', pr_runs='4', all_runs='6')
+    gated, silent, blind = (
+        (tmp_path / f'pr-catchup-{kind}.txt').read_text(encoding='utf-8')
+        for kind in ('gated', 'silent', 'blind')
+    )
+    verify = _run_verification_step(
+        tmp_path, gated_lines=gated, silent_lines=silent, blind_lines=blind
+    )
 
     assert approve.returncode == 0
-    assert (tmp_path / 'pr-catchup-silent.txt').read_text(encoding='utf-8') == ''
-    assert (tmp_path / 'pr-catchup-gated.txt').read_text(encoding='utf-8') == ''
+    assert (gated, silent, blind) == ('', '', '')
+    assert verify.returncode == 0
 
 
 def test_a_blind_approval_pass_is_reported_apart_from_a_confirmed_gate(
@@ -613,10 +646,10 @@ def test_nothing_runs_this_on_a_timer() -> None:
     assert 'cron:' not in _DIRECTIVES
 
 
-def test_it_can_still_be_asked_for() -> None:
+def test_a_push_to_main_and_a_manual_dispatch_start_it() -> None:
     """A push to main and a manual dispatch both start this workflow."""
     assert 'workflow_dispatch:' in _DIRECTIVES
-    assert 'push:' in _DIRECTIVES
+    assert 'push:\n    branches: [main]' in _DIRECTIVES
 
 
 def test_a_refused_app_merge_retries_with_the_default_token(tmp_path: Path) -> None:
