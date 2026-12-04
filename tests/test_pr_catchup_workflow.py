@@ -17,6 +17,7 @@ from pathlib import Path
 from textwrap import dedent
 
 from checks._common import check_subject
+from tests._fake_gh import fake_gh as _fake_gh
 
 _REPO = 'michen00/template'
 _WORKFLOW = (
@@ -142,54 +143,6 @@ def test_the_listing_reaches_every_open_pr() -> None:
 
     assert limit is not None
     assert int(limit.group(1)) >= 1000
-
-
-def _fake_gh(tmp_path: Path) -> Path:
-    """Write a stub `gh` that answers the run-listing calls the step makes.
-
-    The counts are separated the way the real API separates them: an unfiltered
-    listing includes the code-scanning runs created at the same commit, while the
-    `event=pull_request` listing counts only the runs that carry the required
-    checks. A step that forgot the event filter would therefore read a head with no
-    required-check runs as healthy, which is the mistake worth failing on.
-
-    Returns:
-        The directory holding the stub.
-    """
-    stub_dir = tmp_path / 'bin'
-    stub_dir.mkdir(exist_ok=True)
-    stub = stub_dir / 'gh'
-    stub.write_text(
-        dedent('''\
-            #!/usr/bin/env python3
-            """Answer only the API shapes the workflow asks for; reject the rest."""
-            import os
-            import sys
-
-            args = sys.argv[1:]
-            url = next((arg for arg in args if arg.startswith("repos/")), "")
-            jq = args[args.index("--jq") + 1] if "--jq" in args else ""
-
-            if url.endswith("/approve"):
-                print("{}")
-                raise SystemExit(0)
-            if "/actions/runs?" in url:
-                if "status=action_required" in url:
-                    if jq == ".total_count":
-                        print(os.environ["FAKE_GATED_COUNT"])
-                    else:
-                        sys.stdout.write(os.environ["FAKE_GATED_TSV"])
-                elif "event=pull_request" in url:
-                    print(os.environ["FAKE_PR_RUNS"])
-                else:
-                    print(os.environ["FAKE_ALL_RUNS"])
-                raise SystemExit(0)
-            raise SystemExit(f"fake gh: unexpected call: {args}")
-            '''),
-        encoding='utf-8',
-    )
-    stub.chmod(0o755)
-    return stub_dir
 
 
 def _run_approve_step(  # noqa: PLR0913 -- one keyword per API answer the stub gives
