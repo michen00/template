@@ -7,6 +7,7 @@ on:
       - .github/workflows/test-concat-gitignores.yml
       - scripts/concat-gitignores.sh
       - scripts/custom.gitignore
+      - scripts/gitignore-templates.txt
       - scripts/tests/test-concat-gitignores.sh
   push:
     branches: [main]
@@ -14,6 +15,7 @@ on:
       - .github/workflows/test-concat-gitignores.yml
       - scripts/concat-gitignores.sh
       - scripts/custom.gitignore
+      - scripts/gitignore-templates.txt
       - scripts/tests/test-concat-gitignores.sh
   workflow_dispatch:
 

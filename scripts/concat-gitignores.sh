@@ -11,14 +11,15 @@ usage() {
 Usage: $SCRIPT_NAME [--output <output_file>] [--custom <custom_file>] [<input_file>]
 
 Concatenate multiple .gitignore templates into a single file by fetching URLs from
-stdin, a file, or built-in defaults.
+stdin, a file, or the template list beside this script.
 
 Inputs:
   stdin            Read URLs from standard input when piped or redirected.
   <input_file>     Optional file containing one URL per line. Supports section headers
-                   with lines starting "## ". A single argument ending with /.gitignore
-                   (e.g. my-project/.gitignore) is treated as the output path (relative
-                   to repo root) and default URLs are used.
+                   with lines starting "## ". Defaults to gitignore-templates.txt beside
+                   this script, in the same format. A single argument ending with
+                   /.gitignore (e.g. my-project/.gitignore) is treated as the output
+                   path (relative to repo root) and the default list is used.
 
 Options:
   --output <file>  Destination file name. Defaults to .gitignore.
@@ -39,46 +40,14 @@ EOF
   exit "${1:-0}"
 }
 
-# Hardcoded default entries (used if no input is provided). Section headers
-# (## Title) appear in the generated .gitignore header; URLs are fetched.
-DEFAULT_ENTRIES=(
-  "## Language / runtime / ecosystem"
-  "https://raw.githubusercontent.com/github/gitignore/main/community/Python/JupyterNotebooks.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Node.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Python.gitignore"
-
-  "## IDEs / editors"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/Cloud9.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/Cursor.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/Eclipse.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/Emacs.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/JetBrains.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/SublimeText.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/Vim.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/VisualStudioCode.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/VisualStudio.gitignore"
-
-  "## OS / platform"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/Linux.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/macOS.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/Windows.gitignore"
-
-  "## Tools / documents / misc artifacts"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/Agents.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/Archives.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/Backup.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/Diff.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/MicrosoftOffice.gitignore"
-  "https://raw.githubusercontent.com/github/gitignore/main/Global/Patch.gitignore"
-)
-
 # Default output file
 OUTPUT_FILE=".gitignore"
 
 # Variables
 INPUT_FILE=""
-# Repository-specific patterns live beside this script rather than inside it, so
-# the script itself can be synced between repositories unchanged.
+# Repository-specific templates and patterns live beside this script rather than
+# inside it, so the script itself can be synced between repositories unchanged.
+TEMPLATES_FILE="$SCRIPT_DIR/gitignore-templates.txt"
 CUSTOM_FILE="$SCRIPT_DIR/custom.gitignore"
 ENTRIES=()
 URLS=()
@@ -145,7 +114,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 # If the only positional argument looks like an output path (e.g. my-project/.gitignore),
-# treat it as --output and use default URLs. Resolve relative to repo root (parent of
+# treat it as --output and use the default list. Resolve relative to repo root (parent of
 # script dir) so the same path is used regardless of current working directory.
 if [[ -n $INPUT_FILE && $INPUT_FILE == */.gitignore ]]; then
   OUTPUT_FILE="$REPO_ROOT/$INPUT_FILE"
@@ -153,7 +122,7 @@ if [[ -n $INPUT_FILE && $INPUT_FILE == */.gitignore ]]; then
 fi
 
 # Determine the source of URLs.
-# Priority: explicit input file > stdin (pipe or redirection) > defaults.
+# Priority: explicit input file > stdin (pipe or redirection) > the default list.
 if [[ -n $INPUT_FILE ]]; then
   if [[ -f $INPUT_FILE ]]; then
     parse_input_stream < "$INPUT_FILE"
@@ -166,14 +135,15 @@ if [[ -n $INPUT_FILE ]]; then
 # device, and the broader test was true for both: the read then either blocked
 # forever, measured on a socket, or reached end of file at once and exited with
 # "No URLs provided", measured on a null device. Neither shape is a pipe or a
-# file, so both now fall through to the defaults below. An inherited pipe is
+# file, so both now fall through to the default list below. An inherited pipe is
 # still read, which is what the usage above promises.
 elif [ -p /dev/stdin ] || [ -f /dev/stdin ]; then
   parse_input_stream
+elif [[ -f $TEMPLATES_FILE ]]; then
+  parse_input_stream < "$TEMPLATES_FILE"
 else
-  for entry in "${DEFAULT_ENTRIES[@]}"; do
-    add_entry "$entry"
-  done
+  echo "No input given and no template list at $TEMPLATES_FILE" >&2
+  exit 1
 fi
 
 if [[ ${#URLS[@]} -eq 0 ]]; then

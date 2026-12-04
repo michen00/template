@@ -63,6 +63,7 @@ pytest.toml
 RELEASING.md
 scripts/concat-gitignores.sh
 scripts/custom.gitignore
+scripts/gitignore-templates.txt
 scripts/lib/resolve-github-token.sh
 scripts/promote-changelog.sh
 scripts/release-pr.sh
