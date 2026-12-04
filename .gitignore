@@ -1523,11 +1523,12 @@ Backup of *.doc*
 .delete-me/
 .playwright-mcp/
 
-!.gitkeep
 !src/*/bin
 !src/*/bin/**
 src/*/bin/**/__pycache__/
 src/*/bin/**/*.py[cod]
+
+!.gitkeep
 
 # Repository-specific patterns, appended to the generated .gitignore by
 # scripts/concat-gitignores.sh.

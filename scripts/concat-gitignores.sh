@@ -309,11 +309,12 @@ cat >> "$OUTPUT_FILE" << 'EOF'
 .delete-me/
 .playwright-mcp/
 
-!.gitkeep
 !src/*/bin
 !src/*/bin/**
 src/*/bin/**/__pycache__/
 src/*/bin/**/*.py[cod]
+
+!.gitkeep
 EOF
 
 if [[ -n $CUSTOM_CONTENT ]]; then

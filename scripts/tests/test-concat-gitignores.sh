@@ -185,7 +185,7 @@ test_custom_file_is_appended() {
   assert_file_contains "$output_file" "# Plus local patterns from $custom_file"
   # Last match wins in gitignore, so the custom block has to follow the built-in
   # tail rather than precede it.
-  assert_line_order "$output_file" "src/*/bin/**/*.py[cod]" "marker-custom-pattern/"
+  assert_line_order "$output_file" "!.gitkeep" "marker-custom-pattern/"
   assert_single_trailing_newline "$output_file"
 }
 
