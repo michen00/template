@@ -65,7 +65,7 @@ def test_the_predicate_admits_only_bot_runs_at_the_caused_sha() -> None:
         case(run_sha=unrelated),
         case(caused_sha=''),
         case(run_sha='', caused_sha=''),
-        case(run_repo='outsider/template'),
+        case(run_repo='outsider/' + repo.split('/')[1]),
         case(this_repo=''),
         case(run_repo='', this_repo=''),
         case(run_event='pull_request_target'),
@@ -112,17 +112,18 @@ def _run_approve_for_sha(  # noqa: PLR0913 -- one keyword per API answer the stu
     tmp_path: Path,
     *,
     pr_runs: str,
-    gated_count: str,
-    gated_tsv: str,
+    gated_count: str = '0',
+    gated_tsv: str = '',
     all_runs: str = '0',
     pr_number: str = '12',
     main: str = '1',
+    stub_dir: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Run the approval function under bash, with `gh` and the backoff faked.
 
     `sleep` is stubbed to a no-op so the script's retry pauses cost the suite
     nothing, and the keyword arguments become the `FAKE_*` responses the stub
-    reads back.
+    reads back. `stub_dir` replaces that stub with one a test built itself.
 
     Returns:
         The finished process, not asserted on here, so each caller stays specific
@@ -141,7 +142,7 @@ def _run_approve_for_sha(  # noqa: PLR0913 -- one keyword per API answer the stu
         ['bash', '-c', script],
         env={
             **os.environ,
-            'PATH': f'{_fake_gh(tmp_path)}{os.pathsep}{os.environ["PATH"]}',
+            'PATH': f'{stub_dir or _fake_gh(tmp_path)}{os.pathsep}{os.environ["PATH"]}',
             'REPO': _REPO,
             'PR_NUMBER': pr_number,
             'FAKE_PR_RUNS': pr_runs,
@@ -165,10 +166,7 @@ def test_a_run_still_held_after_approval_fails_the_script(tmp_path: Path) -> Non
 
     assert held.returncode != 0
     assert '111' in output
-    assert (
-        'gh api --method POST '
-        'repos/michen00/template/actions/runs/111/approve' in output
-    )
+    assert f'gh api --method POST repos/{repo}/actions/runs/111/approve' in output
 
 
 def test_a_head_with_no_pull_request_run_fails_the_script(tmp_path: Path) -> None:
@@ -265,28 +263,8 @@ def test_a_run_gated_after_the_first_sweep_is_still_approved(tmp_path: Path) -> 
     second run and wait for it to clear, but nothing would ever approve it --
     it only becomes visible after the moment the approval loop already ran.
     """
-    out_file = tmp_path / 'gated.txt'
-    sha = 'e' * 40
-    script = (
-        'sleep() { :; }\n'
-        f"source '{_SCRIPT_PATH}'\n"
-        f"APPROVE_BOT_GATED_OUT='{out_file}'\n"
-        "APPROVE_BOT_GATED_MAIN='1'\n"
-        f"approve_bot_gated_runs_for_sha '{sha}' 12 || exit $?\n"
-    )
-
-    result = subprocess.run(
-        ['bash', '-c', script],
-        env={
-            **os.environ,
-            'PATH': f'{_second_run_stub(tmp_path, "111", "222")}{os.pathsep}'
-            f'{os.environ["PATH"]}',
-            'REPO': _REPO,
-            'FAKE_PR_RUNS': '2',
-        },
-        capture_output=True,
-        text=True,
-        check=False,
+    result = _run_approve_for_sha(
+        tmp_path, pr_runs='2', stub_dir=_second_run_stub(tmp_path, '111', '222')
     )
     output = result.stdout + result.stderr
 
@@ -372,28 +350,8 @@ def test_a_still_gated_run_after_approval_is_not_reapproved(tmp_path: Path) -> N
     """
     run_id = '111'
     stub_dir, approve_calls = _lagging_gate_stub(tmp_path, run_id, lag_polls=2)
-    out_file = tmp_path / 'gated.txt'
-    sha = 'e' * 40
-    script = (
-        'sleep() { :; }\n'
-        f"source '{_SCRIPT_PATH}'\n"
-        f"APPROVE_BOT_GATED_OUT='{out_file}'\n"
-        "APPROVE_BOT_GATED_MAIN='1'\n"
-        f"approve_bot_gated_runs_for_sha '{sha}' 12 || exit $?\n"
-    )
 
-    result = subprocess.run(
-        ['bash', '-c', script],
-        env={
-            **os.environ,
-            'PATH': f'{stub_dir}{os.pathsep}{os.environ["PATH"]}',
-            'REPO': _REPO,
-            'FAKE_PR_RUNS': '2',
-        },
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = _run_approve_for_sha(tmp_path, pr_runs='2', stub_dir=stub_dir)
     output = result.stdout + result.stderr
 
     assert output.count(f'approved run {run_id}') == 1
