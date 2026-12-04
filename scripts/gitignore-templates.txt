@@ -1,6 +1,5 @@
 ## Language / runtime / ecosystem
 https://raw.githubusercontent.com/github/gitignore/main/community/Python/JupyterNotebooks.gitignore
-https://raw.githubusercontent.com/github/gitignore/main/Node.gitignore
 https://raw.githubusercontent.com/github/gitignore/main/Python.gitignore
 
 ## IDEs / editors
