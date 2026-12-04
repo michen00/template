@@ -168,7 +168,6 @@ test_output_contains_builtin_tail() {
   assert_file_contains "$output_file" ".claude/settings.local.json"
   assert_file_not_contains "$output_file" "!scripts/lib/"
   assert_file_contains "$output_file" "!src/*/bin"
-  assert_file_not_contains "$output_file" "# spec-kit scaffolding"
 }
 
 test_custom_file_is_appended() {

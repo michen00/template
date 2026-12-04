@@ -1535,24 +1535,3 @@ src/*/bin/**/*.py[cod]
 
 !scripts/lib/
 !scripts/lib/**
-
-# Cursor rules
-.cursor/rules/
-
-# OpenSpec scaffolding
-.claude/skills/openspec-*/SKILL.md
-.codex/skills/openspec-*/SKILL.md
-.cursor/commands/opsx-*.md
-.cursor/skills/openspec-*/SKILL.md
-.github/prompts/opsx-*.prompt.md
-.github/skills/openspec-*/SKILL.md
-
-# spec-kit scaffolding
-.agents/skills/speckit-*/SKILL.md
-.claude/commands/speckit.*.md
-.cursor/commands/speckit.*.md
-.github/agents/speckit.*.agent.md
-.github/prompts/speckit.*.prompt.md
-.specify/init-options.json
-.specify/scripts/bash/*.sh
-.specify/templates/*.md
