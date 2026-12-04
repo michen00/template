@@ -139,6 +139,8 @@ repos:
       - id: debug-statements
       - id: name-tests-test
         args: [--pytest-test-first]
+        # Shared test builders are named _*.py.
+        exclude: ^tests/_[^/]*\.py$
   - repo: https://github.com/tombi-toml/tombi-pre-commit
     rev: v1.11.3
     hooks:
