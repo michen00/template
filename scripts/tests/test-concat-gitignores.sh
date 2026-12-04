@@ -154,8 +154,8 @@ test_output_contains_fetched_content() {
 }
 
 # The built-in tail carries only the patterns that suit any repository: the
-# user-local settings file, and the re-includes that repair what this script's
-# own default template list over-ignores. Tool choices live in the custom file.
+# user-local settings file, and the re-includes that repair what the upstream
+# templates over-ignore. Tool choices live in the custom file.
 test_output_contains_builtin_tail() {
   local fixture url_file output_file
   fixture="$(new_fixture "fixture-tail.gitignore" $'# fixture tail\n*.tail')"
@@ -357,47 +357,42 @@ test_preserves_literal_backslashes_and_escape_sequences() {
   assert_file_contains "$output_file" "# End of file://$fixture"
 }
 
-# The generator is the only thing here that reaches the network, and the rest of
-# this suite stays offline by serving fixtures over file:// URLs. The built-in
-# default list cannot be expressed that way, so curl is stubbed instead. The stub
-# honors -o and ignores everything else, which is all the generator asks of it.
-stub_curl_dir() {
-  local dir="$TEST_ROOT/stub-bin"
+# A copy of the script in a scratch scripts/ directory, so a test controls the
+# files the script reads from beside itself.
+copy_sut() {
+  local dir="$TEST_ROOT/$1/scripts"
   mkdir -p "$dir"
-  cat > "$dir/curl" << 'STUB'
-#!/usr/bin/env bash
-out=""
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    -o)
-      out="$2"
-      shift 2
-      ;;
-    *)
-      shift
-      ;;
-  esac
-done
-printf '# stubbed template\nstub-marker\n' > "${out:-/dev/stdout}"
-STUB
-  chmod +x "$dir/curl"
-  printf '%s\n' "$dir"
+  cp "$SUT" "$dir/"
+  printf '%s\n' "$dir/concat-gitignores.sh"
 }
 
 # The regression test. A non-interactive caller supplies a stdin that is not a
-# terminal and carries nothing to read, and the defaults have to be used. Before
-# the input dispatch distinguished a pipe from any non-terminal, this run read an
-# empty stdin, collected no URLs, and exited 1 complaining it had none.
-test_defaults_are_used_when_stdin_carries_nothing() {
-  local stub_dir output_file out
-  stub_dir="$(stub_curl_dir)"
+# terminal and carries nothing to read, and the default list has to be used.
+# Before the input dispatch distinguished a pipe from any non-terminal, this run
+# read an empty stdin, collected no URLs, and exited 1 complaining it had none.
+# It runs from another directory, because the list resolves beside the script.
+test_default_list_is_used_when_stdin_carries_nothing() {
+  local sut fixture output_file out
+  sut="$(copy_sut defaults)"
+  fixture="$(new_fixture "fixture-defaults.gitignore" $'# fixture defaults\nmarker-defaults')"
+  to_file_url "$fixture" > "$(dirname "$sut")/gitignore-templates.txt"
   output_file="$TEST_ROOT/out-defaults.gitignore"
 
-  out="$(PATH="$stub_dir:$PATH" "$SUT" --output "$output_file" < /dev/null 2>&1)"
+  out="$(cd "$TEST_ROOT" && "$sut" --output "$output_file" < /dev/null 2>&1)"
 
-  [[ $out != *"No URLs provided."* ]] || fail "Expected the defaults when stdin carries nothing"
-  assert_file_contains "$output_file" "# - https://raw.githubusercontent.com/github/gitignore/main/Python.gitignore"
-  assert_file_contains "$output_file" "stub-marker"
+  [[ $out != *"No URLs provided."* ]] || fail "Expected the default list when stdin carries nothing"
+  assert_file_contains "$output_file" "marker-defaults"
+}
+
+test_missing_default_list_fails() {
+  local sut out
+  sut="$(copy_sut nolist)"
+
+  if out="$("$sut" --output "$TEST_ROOT/out-nolist.gitignore" < /dev/null 2>&1)"; then
+    fail "Expected a failure without a template list"
+  fi
+
+  [[ $out == *"no template list"* ]] || fail "Expected the missing list to be named, got: $out"
 }
 
 # The other half of the dispatch, and the reason the test above cannot simply
@@ -445,7 +440,8 @@ tests=(
   test_preserves_section_labels_and_input_order
   test_handles_no_trailing_newline
   test_preserves_literal_backslashes_and_escape_sequences
-  test_defaults_are_used_when_stdin_carries_nothing
+  test_default_list_is_used_when_stdin_carries_nothing
+  test_missing_default_list_fails
   test_piped_urls_are_read
   test_redirected_urls_are_read
 )
