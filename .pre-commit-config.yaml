@@ -103,7 +103,7 @@ repos:
       - id: shfmt
   # pyproject-fmt owns pyproject.toml; tombi.toml keeps tombi's formatter off it.
   - repo: https://github.com/tox-dev/pyproject-fmt
-    rev: v2.31.2
+    rev: v2.31.3
     hooks:
       - id: pyproject-fmt
   - repo: https://github.com/tombi-toml/tombi-pre-commit
@@ -176,7 +176,7 @@ repos:
   # CI's `nox -s analysis` runs them at, so CI runs all three whatever stage each runs
   # at here.
   - repo: https://github.com/astral-sh/ty-pre-commit
-    rev: v0.0.109
+    rev: v0.0.115
     hooks:
       - id: ty
         stages: [pre-commit, manual]
@@ -214,7 +214,7 @@ repos:
       - id: validate-pyproject
         additional_dependencies: ['validate-pyproject-schema-store[all]']
   - repo: https://github.com/python-jsonschema/check-jsonschema
-    rev: 0.39.0
+    rev: 0.40.0
     hooks:
       - id: check-dependabot
       - id: check-github-workflows
