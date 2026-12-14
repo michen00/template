@@ -1,6 +1,6 @@
 [build-system]
 build-backend = "uv_build"
-requires = [ "uv-build>=0.13.10,<0.14" ]
+requires = [ "uv-build>=0.13.13,<0.14" ]
 
 [project]
 name = "template"
@@ -19,7 +19,7 @@ dependencies = [
   "plotly>=7.2.0",
   "polars>=2.2.0",
   "pydantic>=2.14.4",
-  "pydantic-settings>=2.16.3",
+  "pydantic-settings>=2.16.4",
   "pyyaml>=6.0.4",
   "rich-argparse>=1.8",
   "typer>=0.29.3",
@@ -33,10 +33,10 @@ dev = [
   "nox[uv]>=2026.10.20",
   "pip>=26.3",
   "pre-commit>=4.7",
-  "prek>=0.5.12",
+  "prek>=0.6.1",
   "pylint>=4.1.5",
   "ruff>=0.17.6",
-  "types-pyyaml>=6.0.12.20261122",
+  "types-pyyaml>=6.0.12.20261206",
 ]
 test = [ "pytest>=9.2", "pytest-cov>=6.2.1", "pytest-xdist>=3.8" ]
 
