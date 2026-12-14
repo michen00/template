@@ -85,7 +85,7 @@ repos:
       - id: requirements-txt-fixer
       - id: trailing-whitespace
   - repo: https://github.com/rbubley/mirrors-prettier
-    rev: v3.10.1
+    rev: v3.10.2
     hooks:
       - id: prettier
         types_or: [css, html, javascript, json, markdown, scss, ts, yaml]
@@ -98,21 +98,21 @@ repos:
       - id: ruff-format
         types_or: [jupyter, markdown, pyi, python, toml]
   - repo: https://github.com/scop/pre-commit-shfmt
-    rev: v3.14.1-1
+    rev: v3.15.0-1
     hooks:
       - id: shfmt
   # pyproject-fmt owns pyproject.toml; tombi.toml keeps tombi's formatter off it.
   - repo: https://github.com/tox-dev/pyproject-fmt
-    rev: v2.31.3
+    rev: v2.31.4
     hooks:
       - id: pyproject-fmt
   - repo: https://github.com/tombi-toml/tombi-pre-commit
-    rev: v1.11.3
+    rev: v1.11.4
     hooks:
       - id: tombi-format
   # Before markdownlint, so its --fix sees the final text; nothing here rewraps prose.
   - repo: https://github.com/michen00/markdown-prose-hooks-py
-    rev: v0.5.3
+    rev: v0.5.4
     hooks:
       - id: unwrap-markdown-prose-py
   - repo: https://github.com/igorshubovych/markdownlint-cli
@@ -142,7 +142,7 @@ repos:
         # Shared test builders are named _*.py.
         exclude: ^tests/_[^/]*\.py$
   - repo: https://github.com/tombi-toml/tombi-pre-commit
-    rev: v1.11.3
+    rev: v1.11.4
     hooks:
       - id: tombi-lint
   - repo: https://github.com/adrienverge/yamllint.git
@@ -151,7 +151,7 @@ repos:
       - id: yamllint
         args: [--strict]
   - repo: https://github.com/adhtruong/mirrors-typos
-    rev: v1.52.2
+    rev: v1.53.0
     hooks:
       - id: typos
   - repo: https://github.com/codespell-project/codespell
@@ -176,7 +176,7 @@ repos:
   # CI's `nox -s analysis` runs them at, so CI runs all three whatever stage each runs
   # at here.
   - repo: https://github.com/astral-sh/ty-pre-commit
-    rev: v0.0.115
+    rev: v1.3.0
     hooks:
       - id: ty
         stages: [pre-commit, manual]
