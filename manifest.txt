@@ -14,7 +14,6 @@ _typos.toml
 .github/instructions/CI.instructions.md
 .github/release.yml
 .github/scripts/archive-utils.sh
-.github/scripts/approve-bot-gated-runs.sh
 .github/scripts/ci-ruff-args.sh
 .github/workflows/.cache-buster
 .github/workflows/bot-automerge-disarm.yml
@@ -76,7 +75,6 @@ src/template/core.py
 src/template/py.typed
 tests/__init__.py
 tests/test_.py
-tests/test_approve_bot_gated_runs.py
 tests/test_bot_automerge_ci_gate.py
 tests/test_bot_automerge_workflow.py
 tests/test_checks.py
