@@ -371,6 +371,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ARM_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
           VERIFIED_HEAD: ${{ steps.provenance.outputs.head }}
+        id: arm
         run: |
           # Assigned under `set -e`, so a failed query does not read as no label.
           set -euo pipefail
@@ -398,6 +399,36 @@ jobs:
           fi
           GH_TOKEN="$ARM_TOKEN" gh pr merge --auto --squash \
             --match-head-commit "$VERIFIED_HEAD" "$PR_NUMBER"
+
+      # A label applied after the re-read above starts a disarm run that can find nothing
+      # armed yet. On `always()`, since the label's own run of this workflow cancels this.
+      - name: Re-check the kill switch after arming
+        if: always() && steps.arm.outcome != 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Fails closed: only a read that finds no such label leaves auto-merge on.
+          if ! labels=$(gh pr view "$PR_NUMBER" --json labels --jq '.labels[].name'); then
+            echo "::warning::could not read the labels; making sure auto-merge is off."
+          elif grep -qixF 'do not auto-merge' <<< "$labels"; then
+            echo "::warning::do not auto-merge is set; making sure auto-merge is off."
+          else
+            exit 0
+          fi
+          for attempt in 1 2 3 4; do
+            armed=$(gh pr view "$PR_NUMBER" --json autoMergeRequest \
+              --jq '.autoMergeRequest != null') || armed=unknown
+            if [ "$armed" = false ]; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 4 ]; then
+              echo "::error::could not confirm auto-merge is off with the kill switch on" \
+                   "or unread; run gh pr merge --disable-auto ${PR_NUMBER}."
+              exit 1
+            fi
+            gh pr merge --disable-auto "$PR_NUMBER" || sleep 5
+          done
 
       # Turns off auto-merge, whoever armed it, when this run errored or did not trust the
       # head. A run for a label change or a reopen does so too, since it can cancel the run
