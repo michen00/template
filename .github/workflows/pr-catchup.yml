@@ -11,15 +11,13 @@ name: PR catchup
 # A push to main by a person or an App starts it. A merge that auto-merge completes
 # under GITHUB_TOKEN does not, because GitHub creates no workflow run for an event that
 # token causes, and bot-automerge.yml arms Dependabot's merges that way unless the App
-# key is also in the Dependabot secret store. The daily run, added 2026-12-15, catches
-# up the branches such a merge left behind. On a day when every merge started this
-# workflow it finds nothing to merge.
+# key is also in the Dependabot secret store. After such a merge, `gh workflow run
+# pr-catchup.yml` catches the branches up. There is no schedule: a daily run that
+# usually finds nothing trains people to ignore it.
 
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: '23 14 * * *' # daily at 14:23 UTC; GitHub delays runs at the top of the hour
   workflow_dispatch:
 
 permissions: {}
@@ -31,7 +29,7 @@ concurrency:
 jobs:
   catchup:
     # A dispatch runs this file from the dispatched ref with write access, so allow only
-    # the default branch. Push and schedule events already run the default branch's file.
+    # the default branch. Push events already run the default branch's file.
     if: >-
       github.event_name != 'workflow_dispatch'
       || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)

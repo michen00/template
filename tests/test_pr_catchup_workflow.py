@@ -134,9 +134,9 @@ def test_a_dispatch_is_honored_only_from_the_default_branch() -> None:
     """A manual dispatch runs the job only from the default branch.
 
     A dispatched run loads this file from the ref it was dispatched from, while push
-    and schedule events run the default branch's file. Without this guard a
-    contributor could push a branch redefining this workflow and dispatch it, running
-    unreviewed code with contents, pull-requests, and actions write.
+    events run the default branch's file. Without this guard a contributor could push a
+    branch redefining this workflow and dispatch it, running unreviewed code with
+    contents, pull-requests, and actions write.
     """
     directives = ' '.join(_DIRECTIVES.split())
     assert (
@@ -145,27 +145,20 @@ def test_a_dispatch_is_honored_only_from_the_default_branch() -> None:
     )
 
 
-def test_a_push_to_main_a_daily_run_and_a_manual_dispatch_start_it() -> None:
-    """A push to main, a daily schedule, and a manual dispatch start this workflow."""
+def test_a_push_to_main_and_a_manual_dispatch_start_it_and_no_timer_does() -> None:
+    """A push to main and a manual dispatch start this workflow, and no schedule does.
+
+    A daily run that usually finds nothing trains people to ignore it, so a cron that
+    comes back should come with a reason.
+    """
     assert 'workflow_dispatch:' in _DIRECTIVES
     assert 'push:\n    branches: [main]' in _DIRECTIVES
-    crons = re.findall(r"- cron: '([^']+)'", _DIRECTIVES)
-    assert len(crons) == 1
-    minute, hour, day, month, weekday = crons[0].split()
-    # Once a day, off the top of the hour, when GitHub delays scheduled runs.
-    assert (day, month, weekday) == ('*', '*', '*')
-    assert hour.isdigit()
-    assert minute.isdigit()
-    assert minute != '0'
+    assert 'schedule:' not in _DIRECTIVES
+    assert 'cron:' not in _DIRECTIVES
 
 
-def test_header_gives_the_schedule_its_reason_and_date() -> None:
-    """The header says why the daily run exists and when it came back.
-
-    The schedule was once removed because a daily run that usually finds nothing
-    trains people to ignore it. It returns only with its reason written down.
-    """
+def test_header_names_the_gap_and_the_manual_catch_up() -> None:
+    """The header says which merges start no run and how to catch up after one."""
     prose = _header_prose()
-    assert 'GITHUB_TOKEN' in prose
     assert 'creates no workflow run' in prose
-    assert re.search(r'daily run, added \d{4}-\d{2}-\d{2}', prose)
+    assert 'gh workflow run pr-catchup.yml' in prose
