@@ -75,6 +75,7 @@ src/template/core.py
 src/template/py.typed
 tests/__init__.py
 tests/test_.py
+tests/test_bot_automerge_ci_gate.py
 tests/test_bot_automerge_workflow.py
 tests/test_checks.py
 tests/test_ci_analysis.py
