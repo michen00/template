@@ -2,7 +2,8 @@
 name: Bot auto-merge
 
 # Approves eligible Dependabot and pre-commit-ci pull requests and arms squash
-# auto-merge on them. Auto-merge waits for required checks, so nothing here polls them.
+# auto-merge on them. Auto-merge waits for required checks, so nothing here polls them;
+# a run holds instead when the base branch requires no check, or not the ones named.
 
 on:
   pull_request:
@@ -313,10 +314,59 @@ jobs:
               ;;
           esac
 
+      # Auto-merge waits only for the checks the base branch requires, so with none
+      # required it would merge before CI reports. Runs only for an eligible update.
+      # Holds unless the base branch requires every check that
+      # vars.BOT_AUTOMERGE_REQUIRED_CHECKS names, one per line, or, with the variable
+      # unset, at least one check. A ruleset or branch protection can require it.
+      - name: Hold unless the base branch requires CI
+        id: ci-required
+        if: steps.eligible.outputs.should_merge == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          EXPECTED: ${{ vars.BOT_AUTOMERGE_REQUIRED_CHECKS }}
+        run: |
+          # Assigned under `set -e`, so a failed read fails the step rather than reading
+          # as no required check, and nothing is armed.
+          set -euo pipefail
+          from_rulesets=$(gh api --paginate "repos/${GH_REPO}/rules/branches/${BASE_REF}" \
+            --jq '.[] | select(.type == "required_status_checks")
+              | .parameters.required_status_checks[].context')
+          from_protection=$(gh api "repos/${GH_REPO}/branches/${BASE_REF}" \
+            --jq '.protection.required_status_checks.contexts // [] | .[]')
+          required=$(printf '%s\n%s\n' "$from_rulesets" "$from_protection")
+          if [ -z "${EXPECTED//[[:space:]]/}" ]; then
+            if [ -z "${required//[[:space:]]/}" ]; then
+              echo "::warning::${BASE_REF} requires no status check, so auto-merge would" \
+                   "not wait for CI; holding for a human."
+              echo "required=false" >>"$GITHUB_OUTPUT"
+            else
+              echo "required=true" >>"$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+          held=false
+          while IFS= read -r check; do
+            # Trims spaces and a CR, which a variable edited on Windows can carry.
+            check="${check#"${check%%[![:space:]]*}"}"
+            check="${check%"${check##*[![:space:]]}"}"
+            if [ -n "$check" ] && ! grep -qxF -- "$check" <<< "$required"; then
+              echo "::warning::${BASE_REF} does not require ${check}, so auto-merge would" \
+                   "not wait for it; holding for a human."
+              held=true
+            fi
+          done <<< "$EXPECTED"
+          if [ "$held" = true ]; then
+            echo "required=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "required=true" >>"$GITHUB_OUTPUT"
+          fi
+
       # A label applied during this run is not in the payload, and its disarm run may
       # have finished already.
       - name: Re-check the kill switch, then approve and arm
-        if: steps.eligible.outputs.should_merge == 'true'
+        if: steps.ci-required.outputs.required == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           ARM_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
