@@ -125,4 +125,4 @@ This includes login, logout, and token refresh endpoints.
   - `.github/instructions/CI.instructions.md` (CI workflow instructions)
   - `.specify/memory/constitution.md` (template constitution)
   - `README.md` (general documentation)
-- When shared behavior changes (CI, Makefile targets, coding standards, setup expectations), review derived-project counterparts (`.AGENTS.md`, `.CLAUDE.md`, `.github/.copilot-instructions.md`, `.specify/memory/.constitution.md`) and update as needed. These files may intentionally diverge from template-scope guidance.
+- When shared behavior changes (CI, Makefile targets, coding standards, setup expectations), review derived-project counterparts (`.AGENTS.md`, `.CLAUDE.md`, `.github/.copilot-instructions.md`, `.github/.python.instructions.md`, `.specify/memory/.constitution.md`) and update as needed. These files may intentionally diverge from template-scope guidance.

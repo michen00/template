@@ -76,6 +76,7 @@ This template helps you set up:
   - `CLAUDE.md` - Claude Code-specific instructions
   - `.github/copilot-instructions.md` - GitHub Copilot instructions
   - `.github/instructions/CI.instructions.md` - CI workflow instructions for AI agents
+  - `.github/instructions/python.instructions.md` - Python conventions for code and tests
 
 ## Quick Start
 
@@ -143,7 +144,8 @@ After running `setup.sh`, you'll have a fully configured Python project with:
 - ✅ Testing framework with coverage
 - ✅ Type checking with ty, its stricter rules raised to errors
 - ✅ AI assistant instructions (AGENTS.md, CLAUDE.md, Copilot instructions)
-- ✅ Project constitution (`.specify/memory/constitution.md`) with design principles and coding standards
+- ✅ Project constitution (`.specify/memory/constitution.md`) with design principles and quality gates
+- ✅ Python conventions (`.github/instructions/python.instructions.md`) for code and tests
 - ✅ Documentation templates
 - ✅ Example CLI script to get you started
 

@@ -7,7 +7,7 @@
 Every change to this repository propagates to all future derived projects. Contributors MUST treat modifications as high-impact decisions.
 
 - All file additions, removals, or renames MUST be tested by running `setup.sh` in a disposable directory and verifying the derived project passes `make check`.
-- Hidden dotfiles (`.AGENTS.md`, `.CLAUDE.md`, `.github/.copilot-instructions.md`, `.specify/memory/.constitution.md`) are instructions for derived projects. Non-hidden counterparts are for this template. Contributors MUST NOT confuse the two scopes.
+- Hidden dotfiles (`.AGENTS.md`, `.CLAUDE.md`, `.github/.copilot-instructions.md`, `.github/.python.instructions.md`, `.specify/memory/.constitution.md`) are instructions for derived projects. Non-hidden counterparts are for this template. Contributors MUST NOT confuse the two scopes.
 - The `src/template/` directory name is a placeholder. It MUST NOT be renamed except within `setup.sh` logic.
 
 ### II. Manifest-Driven Distribution
@@ -122,7 +122,7 @@ When making significant template changes, template-scope guidance MUST remain in
 - `.specify/memory/constitution.md`
 - `README.md`
 
-When changes affect shared infrastructure or workflows (for example CI, Makefile targets, coding standards, or setup expectations), contributors MUST review derived-project counterparts (`.AGENTS.md`, `.CLAUDE.md`, `.github/.copilot-instructions.md`, `.specify/memory/.constitution.md`) and update them when behavior overlaps. Cross-scope documents may intentionally diverge where project needs differ.
+When changes affect shared infrastructure or workflows (for example CI, Makefile targets, coding standards, or setup expectations), contributors MUST review derived-project counterparts (`.AGENTS.md`, `.CLAUDE.md`, `.github/.copilot-instructions.md`, `.github/.python.instructions.md`, `.specify/memory/.constitution.md`) and update them when behavior overlaps. Cross-scope documents may intentionally diverge where project needs differ.
 
 ### Template Instantiation Testing
 
@@ -145,4 +145,4 @@ This constitution is the authoritative reference for all development practices i
 
 _When in doubt, choose the approach that is simplest to test._
 
-**Version**: 1.2.0 | **Ratified**: 2026-03-15 | **Last amended**: 2026-10-28
+**Version**: 1.2.1 | **Ratified**: 2026-03-15 | **Last amended**: 2026-12-16

@@ -512,6 +512,16 @@ verify_new_directory_project() {
     exit 1
   fi
 
+  if [[ ! -f "$project_dir/.github/instructions/python.instructions.md" ]]; then
+    printf '%s[ERROR]%s missing .github/instructions/python.instructions.md in %s.\n' "$RED" "$RESET" "$project_dir" >&2
+    exit 1
+  fi
+
+  if [[ -f "$project_dir/.github/.python.instructions.md" ]]; then
+    printf '%s[ERROR]%s found hidden .github/.python.instructions.md in %s (should have been renamed).\n' "$RED" "$RESET" "$project_dir" >&2
+    exit 1
+  fi
+
   if [[ ! -f "$project_dir/AGENTS.md" ]]; then
     printf '%s[ERROR]%s missing AGENTS.md in %s.\n' "$RED" "$RESET" "$project_dir" >&2
     exit 1
