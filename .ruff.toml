@@ -43,7 +43,7 @@ ignore = [
   'TD003',  # missing-todo-link
 ]
 
-# The google convention turns D401 (imperative mood) off; the constitution wants it.
+# The google convention turns D401 (imperative mood) off; the docstring conventions want it.
 # DOC201 and DOC501 (Returns:, Raises:) are preview rules, and explicit-preview-rules
 # keeps `select = ['ALL']` from pulling in the rest.
 preview = true
