@@ -138,11 +138,8 @@ make check
 
 This constitution is the authoritative reference for all development practices in this repository. It supersedes ad-hoc conventions, verbal agreements, and conflicting documentation.
 
-- **Amendments**: Any change to this constitution MUST be documented with a version bump, rationale, updated `Last Amended` date, and a Sync Impact Report in the HTML comment at the top of this file.
-- **Versioning**: Follows semantic versioning. MAJOR for principle removals or incompatible redefinitions; MINOR for new principles or material expansions; PATCH for wording clarifications and typo fixes.
+- **Amendments**: A change to a convention MUST update the file that states it in the same pull request, with the rationale in the commit message. Git history records when and why each rule changed; this file carries no version number.
 - **Compliance**: All pull requests and code reviews MUST verify adherence to these principles. Violations MUST be flagged and resolved before merge.
 - **Runtime Guidance**: For day-to-day development guidance, refer to `CLAUDE.md` (Claude Code), `AGENTS.md` (general agents), and `.github/copilot-instructions.md` (GitHub Copilot).
 
 _When in doubt, choose the approach that is simplest to test._
-
-**Version**: 1.2.0 | **Ratified**: 2026-03-15 | **Last amended**: 2026-10-28
