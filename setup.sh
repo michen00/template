@@ -316,6 +316,7 @@ finalize_setup() {
   cleanup_backup_files "$project_dir" || return 1
   mv .README.md README.md || return 1
   mv .github/.copilot-instructions.md .github/copilot-instructions.md || return 1
+  mv .github/.python.instructions.md .github/instructions/python.instructions.md || return 1
   mv .AGENTS.md AGENTS.md || return 1
   mv .CLAUDE.md CLAUDE.md || return 1
   mv .specify/memory/.constitution.md .specify/memory/constitution.md || return 1
