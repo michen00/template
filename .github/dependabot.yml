@@ -43,6 +43,8 @@ updates:
     groups:
       actions:
         patterns: ['*']
+        # Its pull request waits for a person, and would hold the group with it.
+        exclude-patterns: ['michen00/bot-automerge*']
     commit-message:
       prefix: build
       include: scope
