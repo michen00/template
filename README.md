@@ -132,6 +132,16 @@ This template helps you set up:
 
 > **For template maintainers:** Named profiles can be defined in `.template-profile.sh` and activated with `setup.sh --profile <name>` to skip editing the defaults.
 
+### Set up the GitHub repository
+
+Once your project is on GitHub, run this from it:
+
+```bash
+make configure-github
+```
+
+The workflows need a few settings that a new repository lacks, and without them bot pull requests wait for a person. This adds them: auto-merge, permission for GitHub Actions to approve pull requests, the `do not auto-merge` label, a ruleset on the default branch, and, in a public repository, two Actions policies. It lists what is missing and asks before changing anything. It needs [`gh`](https://cli.github.com), logged in as an admin of the repository.
+
 ## What Gets Generated
 
 After running `setup.sh`, you'll have a fully configured Python project with:

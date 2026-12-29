@@ -61,6 +61,7 @@ pyrightconfig.json
 pytest.toml
 RELEASING.md
 scripts/concat-gitignores.sh
+scripts/configure-github.sh
 scripts/custom.gitignore
 scripts/gitignore-templates.txt
 scripts/lib/resolve-github-token.sh
@@ -77,6 +78,7 @@ tests/__init__.py
 tests/test_.py
 tests/test_checks.py
 tests/test_ci_analysis.py
+tests/test_configure_github.py
 tests/test_pr_catchup_workflow.py
 tests/test_workflow_injection.py
 tombi.toml
