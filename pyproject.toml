@@ -1,6 +1,6 @@
 [build-system]
 build-backend = "uv_build"
-requires = [ "uv-build>=0.13.15,<0.14" ]
+requires = [ "uv-build>=0.14.0,<0.15" ]
 
 [project]
 name = "template"
@@ -15,14 +15,14 @@ classifiers = [
 ]
 dependencies = [
   "loguru>=0.8.0",
-  "pandera[polars]>=0.36.0",
+  "pandera[polars]>=0.37.1",
   "plotly>=7.2.0",
   "polars>=2.2.0",
   "pydantic>=2.14.4",
   "pydantic-settings>=2.16.4",
-  "pyyaml>=6.0.4",
+  "pyyaml>=6.0.5",
   "rich-argparse>=1.8",
-  "typer>=0.29.3",
+  "typer>=0.29.5",
   "yapic-json>=1.9.5",
 ]
 scripts.example-script = "template.bin.example_script:run_script"
@@ -33,10 +33,10 @@ dev = [
   "nox[uv]>=2026.10.20",
   "pip>=26.3.1",
   "pre-commit>=4.7",
-  "prek>=0.6.1",
-  "pylint>=4.2.0",
-  "ruff>=0.17.7",
-  "types-pyyaml>=6.0.12.20261206",
+  "prek>=0.6.2",
+  "pylint>=4.2.1",
+  "ruff>=0.17.8",
+  "types-pyyaml>=6.0.12.20261220",
 ]
 test = [ "pytest>=9.2", "pytest-cov>=6.2.1", "pytest-xdist>=3.9.0" ]
 
