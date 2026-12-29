@@ -7,9 +7,8 @@ name: PR catchup
 # held for approval, and the action approves them.
 #
 # No schedule: a push to main by a person or the App starts this workflow. GitHub creates
-# no workflow run for a PR merged with GITHUB_TOKEN, and bot-automerge.yml arms
-# Dependabot's merges with it unless the App key is also in the Dependabot secret store.
-# After such a merge, run `gh workflow run pr-catchup.yml`.
+# no workflow run for a PR merged with GITHUB_TOKEN, which bot-automerge.yml uses unless
+# the App is set. After such a merge, run `gh workflow run pr-catchup.yml`.
 
 on:
   push:
