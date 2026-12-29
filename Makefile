@@ -302,6 +302,10 @@ bust-ci-cache: ## Bust the CI cache
     git add $$CACHE_BUSTER && \
     git commit -m "ci: bust cache on $$(date +'%Y-%m-%d %H:%M')"
 
+.PHONY: configure-github
+configure-github: ## Set up the GitHub repository for this project's workflows
+	@./scripts/configure-github.sh
+
 .PHONY: push-test
 push-test: build ## Publish the package to TestPyPI using uv
 	@$(UV) publish --index testpypi && echo "Package published to TestPyPI!"
