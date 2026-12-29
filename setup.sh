@@ -492,7 +492,7 @@ elif [[ $SETUP_CHOICE == "2" ]]; then
     DEST_DIR="$PROJECT/$(dirname "$FILE")"
     mkdir -p "$DEST_DIR"
     if [ -e "$SRC_PATH" ]; then
-      cp -r "$SRC_PATH" "$DEST_DIR"
+      cp -R "$SRC_PATH" "$DEST_DIR"
     else
       echo "Warning: $FILE listed in manifest but missing." >&2
     fi
