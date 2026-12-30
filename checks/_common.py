@@ -225,14 +225,11 @@ def subject_max_length(
     beats SUBJECT_MAX_DEFAULT; parse_max_length reads either. An unusable variable is
     ignored rather than raised on: this runs as a gate on every pull request, and a typo
     in a repository variable should not fail all of them with a traceback that names the
-    variable instead of the title.
+    variable instead of the title. An unusable argument raises ValueError.
 
     Returns:
         The maximum from the argument when one is given, else from the variable when it
         is usable, else the default; None when the setting leaves the length unchecked.
-
-    Raises:
-        ValueError: The argument is neither a positive whole number nor `off`.
     """
     if explicit is not None:
         return parse_max_length(explicit)
