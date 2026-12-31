@@ -35,7 +35,7 @@ _TEMPLATE_ONLY = frozenset(
 def _manifest() -> frozenset[str]:
     """Return every path manifest.txt lists."""
     lines = (_ROOT / 'manifest.txt').read_text(encoding='utf-8').splitlines()
-    return frozenset(line.strip() for line in lines if line.strip())
+    return frozenset(path for line in lines if (path := line.strip()))
 
 
 def _tracked_root_files() -> frozenset[str]:

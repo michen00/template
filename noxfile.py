@@ -68,8 +68,7 @@ def analysis(session: nox.Session) -> None:
     # by naming them; with none named, all run. They run at the manual stage, which
     # each hook lists beside the stage it runs at locally.
     hooks = session.posargs or _ANALYSIS_HOOKS
-    unknown = sorted({*hooks} - {*_ANALYSIS_HOOKS})
-    if unknown:
+    if unknown := sorted({*hooks} - {*_ANALYSIS_HOOKS}):
         session.error(f'not analysis hooks: {", ".join(unknown)}')
     with _export_requirements(groups=('dev',)) as reqs:
         session.install('-r', reqs)

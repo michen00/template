@@ -255,8 +255,7 @@ def check_subject(
     """
     found = Findings()
     maximum = subject_max_length(max_length)
-    match = _CONVENTIONAL.match(subject_line)
-    if match is None:
+    if (match := _CONVENTIONAL.match(subject_line)) is None:
         found.errors.append(
             f"{label}: not Conventional Commit form 'type(scope): subject' "
             f'(types: {", ".join(CONVENTIONAL_TYPES)})'
