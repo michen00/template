@@ -1,18 +1,27 @@
-"""The subject rules: the length limit, the capital, and the reword hint."""
+"""The subject rules, the reword hint, and how the commit log is read."""
 
 from __future__ import annotations
 
 __all__ = ()
 
+import os
+import subprocess
+import typing
+
 import pytest
 
 from checks._common import (
     SUBJECT_MAX_DEFAULT,
+    Findings,
     check_subject,
     parse_max_length,
     subject_max_length,
 )
-from checks.check_commit_messages import _reword_hint, check_commits
+from checks.check_commit_messages import _reword_hint, check_commits, main
+
+if typing.TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 
 @pytest.fixture(autouse=True)
@@ -117,3 +126,126 @@ def test_the_reword_hint_names_a_base_only_for_a_two_dot_range(
 ) -> None:
     """A symmetric range or a bare revision gets no base one rebase might not cover."""
     assert _reword_hint(rev_range).startswith(command)
+
+
+# Each would point git at another repository or outrank the fixture's `-c user.*`.
+_GIT_VARIABLES = (
+    'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+    'GIT_AUTHOR_EMAIL',
+    'GIT_AUTHOR_NAME',
+    'GIT_COMMITTER_EMAIL',
+    'GIT_COMMITTER_NAME',
+    'GIT_COMMON_DIR',
+    'GIT_DIR',
+    'GIT_INDEX_FILE',
+    'GIT_OBJECT_DIRECTORY',
+    'GIT_PREFIX',
+    'GIT_WORK_TREE',
+)
+
+
+@pytest.fixture
+def commit_subject(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> Callable[..., None]:
+    """Return a function that commits a subject in a throwaway repository.
+
+    The working directory becomes a new repository with one commit, so ``HEAD~N..HEAD``
+    holds the N commits the test makes.
+    """
+    for name in _GIT_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv('GIT_CONFIG_GLOBAL', os.devnull)
+    monkeypatch.setenv('GIT_CONFIG_NOSYSTEM', '1')
+    monkeypatch.chdir(tmp_path)
+    subprocess.run(['git', 'init', '--quiet'], check=True)
+
+    def commit(subject: str, *options: str, author: str = 'A Human') -> None:
+        """Make an empty commit with this subject, unsigned unless `options` sign it."""
+        subprocess.run(
+            [
+                'git',
+                '-c',
+                'commit.gpgsign=false',
+                '-c',
+                f'user.name={author}',
+                '-c',
+                'user.email=someone@example.com',
+                'commit',
+                '--allow-empty',
+                '--quiet',
+                *options,
+                '--message',
+                subject,
+            ],
+            check=True,
+        )
+
+    commit('chore: start')
+    return commit
+
+
+@pytest.mark.parametrize('character', ('\x1f', '\x0c', '\r', '\x85', '\u2028'))
+def test_the_commit_log_is_read_a_whole_field_at_a_time(
+    character: str,
+    capsys: pytest.CaptureFixture[str],
+    commit_subject: Callable[..., None],
+) -> None:
+    """Git keeps these characters in a name or a subject, so the row parse must too.
+
+    The error quotes the subject and counts both halves of it. The commit beside it
+    draws no error.
+    """
+    subject = f'fix: {"a" * 25}{character}{"b" * 25}'  # 56 chars
+    commit_subject(subject, author=f'A{character}Human')
+    commit_subject('fix: guard the empty body')
+
+    assert main(['HEAD~2..HEAD']) == 1
+    errors = capsys.readouterr().err
+    assert errors.count('error: ') == 1
+    assert f'"{subject}": 56 chars exceeds hard max 50' in errors
+
+
+def test_the_commit_log_leaves_out_signatures(
+    commit_subject: Callable[..., None], tmp_path: Path
+) -> None:
+    """A ``log.showSignature`` setting adds nothing to the rows.
+
+    With it set, `git log` prints each signature's verification above the formatted
+    output.
+    """
+    key = tmp_path / 'signing-key'
+    subprocess.run(
+        ['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', str(key)], check=True
+    )
+    for setting, value in (
+        ('gpg.format', 'ssh'),
+        ('user.signingkey', f'{key}.pub'),
+        ('log.showSignature', 'true'),
+    ):
+        subprocess.run(['git', 'config', setting, value], check=True)
+    commit_subject('fix: guard the empty body', '--gpg-sign')
+
+    assert main(['HEAD~1..HEAD']) == 0
+
+
+@pytest.mark.usefixtures('commit_subject')
+def test_a_range_git_cannot_read_is_an_error_of_its_own(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The log carries git's own message, and the exit code is not a bad subject's."""
+    assert main(['missing..HEAD']) == 2
+    assert capsys.readouterr().err.startswith('error: git log failed: fatal: ')
+
+
+def test_an_annotation_escapes_what_would_end_its_message(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A finding quotes its input, which must not start a command of its own."""
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    found = Findings(errors=['title: 50%0A\r::error::a\n::error::b'])
+
+    assert found.emit('title OK') == 1
+    assert capsys.readouterr().out == (
+        '::error::title: 50%250A%0D::error::a%0A::error::b\n'
+    )

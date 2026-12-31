@@ -58,6 +58,10 @@ SUBJECT_MAX_DEFAULT = 50
 
 _MAX_LENGTH_VARIABLE = 'SUBJECT_MAX_LENGTH'
 
+# What a workflow command needs escaped in its message. `%` starts every escape, so it
+# comes first. A raw line break ends the command and can start another one.
+_ANNOTATION_ESCAPES = ('%', '%25'), ('\r', '%0D'), ('\n', '%0A')
+
 # The settings that leave the length unchecked, matched in any case. `false` is among
 # them so that a workflow writing the setting as a YAML boolean turns the check off too.
 _UNCHECKED = frozenset({'off', 'none', 'false'})
@@ -116,6 +120,8 @@ class Findings:
         while a local run keeps the stream and the wording it always had.
         """
         if os.environ.get('GITHUB_ACTIONS', ''):
+            for character, escape in _ANNOTATION_ESCAPES:
+                message = message.replace(character, escape)
             print(f'::{severity}::{message}')
         else:
             print(f'{severity}: {message}', file=sys.stderr)
