@@ -1,3 +1,5 @@
+"""The subject rules: the length limit, the capital, and the reword hint."""
+
 from __future__ import annotations
 
 __all__ = ()
