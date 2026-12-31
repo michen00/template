@@ -97,6 +97,16 @@ repos:
         args: [--fix, --show-fixes]
       - id: ruff-format
         types_or: [jupyter, markdown, pyi, python, toml]
+  - repo: https://github.com/econchick/interrogate
+    rev: 1.7.0
+    hooks:
+      # Ruff does not require a docstring on anything private or nested in a function.
+      - id: interrogate
+        # Show only the missing docstrings.
+        entry: >-
+          sh -c 'out=$(interrogate -vv --omit-covered-files "$@") ||
+          { echo "$out" | grep -E "[.]py +[|] +[|]|MISSED"; exit 1; }' interrogate
+        args: [--fail-under=100, --ignore-module, --ignore-overloaded-functions]
   - repo: https://github.com/scop/pre-commit-shfmt
     rev: v3.15.0-1
     hooks:

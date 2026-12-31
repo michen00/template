@@ -45,11 +45,17 @@ ignore = [
 
 extend-select = [
   'D401',  # non-imperative-docstring-summary (off in the google convention)
+  'D420',  # incorrect-docstring-section-order
+  'D421',  # property-docstring-starts-with-verb
+  'DOC102',  # extraneous-docstring-parameter
   'DOC201',  # missing-docstring-returns-section
+  'DOC202',  # extraneous-docstring-returns-section
+  'DOC402',  # missing-docstring-yields-section
+  'DOC403',  # extraneous-docstring-yields-section
   'DOC501',  # undocumented-raised-exception
   'DOC502',  # extraneous-docstring-exception
 ]
-preview = true  # for the DOC rules
+preview = true  # for the D42x and DOC rules
 explicit-preview-rules = true  # keeps 'ALL' from selecting other preview rules
 fixable = ['ALL']
 unfixable = []
