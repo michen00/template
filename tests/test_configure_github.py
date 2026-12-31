@@ -142,7 +142,7 @@ def _run(tmp_path: Path, answers: dict[str, typing.Any], *options: str) -> _Run:
     stub.chmod(0o755)
     writes = tmp_path / 'writes'
     writes.write_text('', encoding='utf-8')
-    result = subprocess.run(  # noqa: S603 -- the repository's own script
+    result = subprocess.run(
         [str(_SCRIPT), '--repo', _REPO, *options],
         env={
             **os.environ,

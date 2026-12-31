@@ -41,7 +41,7 @@ def _manifest() -> frozenset[str]:
 def _tracked_root_files() -> frozenset[str]:
     """Return every tracked file at the repository root."""
     listing = subprocess.run(
-        ['git', 'ls-files', '-z'],  # noqa: S607 -- `git` from PATH, as checks/ runs it
+        ['git', 'ls-files', '-z'],
         capture_output=True,
         text=True,
         check=True,

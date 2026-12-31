@@ -1,35 +1,4 @@
-exclude = [
-  '__pypackages__',
-  '_build',
-  '.bzr',
-  '.direnv',
-  '.eggs',
-  '.git-rewrite',
-  '.git',
-  '.hg',
-  '.ipynb_checkpoints',
-  '.mypy_cache',
-  '.nox',
-  '.pants.d',
-  '.pyenv',
-  '.pytest_cache',
-  '.pytype',
-  '.ruff_cache',
-  '.svn',
-  '.tox',
-  '.venv',
-  '.vscode',
-  '*.lock',
-  'buck-out',
-  'build',
-  'dist',
-  'node_modules',
-  'site-packages',
-  'venv',
-]
-
 line-length = 88
-indent-width = 4
 target-version = 'py313'
 
 [lint]
@@ -37,12 +6,10 @@ select = ['ALL']
 ignore = [
   'COM812',  # missing-trailing-comma
   'CPY001',  # missing-copyright-notice
-  'ERA001',  # commented-out-code
   'PLR2004',  # magic-value-comparison
   'TD002',  # missing-todo-author
   'TD003',  # missing-todo-link
 ]
-
 extend-select = [
   'D401',  # non-imperative-docstring-summary (off in the google convention)
   'D420',  # incorrect-docstring-section-order
@@ -57,9 +24,11 @@ extend-select = [
 ]
 preview = true  # for the D42x and DOC rules
 explicit-preview-rules = true  # keeps 'ALL' from selecting other preview rules
-fixable = ['ALL']
-unfixable = []
-dummy-variable-rgx = '^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$'
+allowed-confusables = ['µ', '×']  # micro and multiplication signs
+unfixable = ['T201']  # a stray print is reported, not deleted
+
+[lint.flake8-pytest-style]
+parametrize-values-type = 'tuple'
 
 [lint.flake8-quotes]
 inline-quotes = 'single'
@@ -68,26 +37,22 @@ inline-quotes = 'single'
 max-complexity = 15
 
 [lint.per-file-ignores]
-'__init__.py' = [
-  'D104',  # undocumented-public-package
-  'F401',  # unused-import
-  'F403',  # star-import
+'*.ipynb' = [
+  'S101',  # assert
+  'T201',  # print
 ]
-'noxfile.py' = ['S603']  # subprocess-without-shell-equals-true
-'checks/*.py' = ['T201']  # print
-'checks/check_commit_messages.py' = [
+'*/bin/*.py' = ['T201']  # print
+'checks/*.py' = [
   'S603',  # subprocess-without-shell-equals-true
   'S607',  # start-process-with-partial-path
   'T201',  # print
 ]
+'noxfile.py' = ['S603']  # subprocess-without-shell-equals-true
 'tests/**/*.py' = [
   'D100',  # undocumented-public-module
   'S101',  # assert
-]
-'*/bin/*.py' = ['T201']  # print
-'*.ipynb' = [
-  'S101',  # assert
-  'T201',  # print
+  'S603',  # subprocess-without-shell-equals-true
+  'S607',  # start-process-with-partial-path
 ]
 
 [lint.pydoclint]
@@ -102,8 +67,4 @@ max-returns = 10
 
 [format]
 quote-style = 'single'
-indent-style = 'space'
-skip-magic-trailing-comma = false
-line-ending = 'auto'
 docstring-code-format = true
-docstring-code-line-length = 'dynamic'
