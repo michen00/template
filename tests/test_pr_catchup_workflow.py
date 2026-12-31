@@ -36,11 +36,11 @@ def _header_prose() -> str:
     it across two comment lines, so flatten the prose before reading it.
     """
     header = _WORKFLOW[: _WORKFLOW.index('\non:\n')]
-    comments = [
+    comments = (
         line.lstrip().lstrip('#').strip()
         for line in header.splitlines()
         if line.lstrip().startswith('#')
-    ]
+    )
     return ' '.join(' '.join(comments).split())
 
 

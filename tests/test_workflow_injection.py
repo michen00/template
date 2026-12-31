@@ -81,11 +81,11 @@ def test_no_run_block_interpolates_an_outside_value(path: Path) -> None:
 def test_the_scan_covers_every_definition_in_the_tree() -> None:
     """A guard that silently stopped finding files would pass forever."""
     found = {path.relative_to(_ROOT).as_posix() for path in _definition_files()}
-    tracked = {
+    tracked = (
         path
         for path in (_ROOT / '.github').rglob('*.y*ml')
         if path.parent.name == 'workflows' or path.stem == 'action'
-    }
+    )
     assert found == {path.relative_to(_ROOT).as_posix() for path in tracked}
     # Deliberately not a floor of ten, as the source of this test uses: a project
     # created from this one receives a subset of these definitions, so any specific
