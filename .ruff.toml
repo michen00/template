@@ -80,7 +80,6 @@ max-complexity = 15
 ]
 '*/bin/*.py' = ['T201']  # print
 '*.ipynb' = [
-  'F401',  # unused-import
   'S101',  # assert
   'T201',  # print
 ]
