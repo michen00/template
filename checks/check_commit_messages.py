@@ -29,24 +29,27 @@ from ._common import (
 if typing.TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
-_UNIT = '\x1f'
 _BOT_AUTHORS = frozenset({'dependabot', 'github-actions', 'pre-commit-ci'})
 
 
 def _commit_rows(rev_range: str) -> list[tuple[str, str, str]]:
     """Return (sha, author, subject) for each non-merge commit in the range."""
     result = subprocess.run(
-        ['git', 'log', '--no-merges', f'--format=%H{_UNIT}%an{_UNIT}%s', rev_range],
+        [
+            'git',
+            'log',
+            '-z',  # git allows no NUL in a commit, so NUL can end each field
+            '--no-merges',
+            '--no-show-signature',  # overrides log.showSignature
+            '--format=%H%x00%an%x00%s',
+            rev_range,
+        ],
         capture_output=True,
-        text=True,
         check=True,
     )
-    rows: list[tuple[str, str, str]] = []
-    append_row = rows.append
-    for line in result.stdout.splitlines():
-        sha, author, subject = line.split(_UNIT)
-        append_row((sha, author, subject))
-    return rows
+    # Text mode would turn a carriage return inside a field into a newline.
+    fields = iter(result.stdout.decode('utf-8', errors='replace').split('\0'))
+    return list(zip(fields, fields, fields, strict=False))
 
 
 def _is_bot(author: str) -> bool:
@@ -116,7 +119,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         rows = _commit_rows(args.range)
     except subprocess.CalledProcessError as exc:
-        print(f'error: git log failed: {exc.stderr.strip()}', file=sys.stderr)
+        reason = exc.stderr.decode('utf-8', errors='replace').strip()
+        print(f'error: git log failed: {reason}', file=sys.stderr)
         return 2
 
     found = check_commits(rows, max_length=args.max_length)
