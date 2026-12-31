@@ -78,7 +78,6 @@ max-complexity = 15
   'D100',  # undocumented-public-module
   'S101',  # assert
 ]
-'tests/**/test_*.py' = ['D401']  # non-imperative-docstring-summary
 '*/bin/*.py' = ['T201']  # print
 '*.ipynb' = [
   'F401',  # unused-import
