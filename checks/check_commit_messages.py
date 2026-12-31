@@ -27,7 +27,7 @@ from ._common import (
 )
 
 if typing.TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
 
 _UNIT = '\x1f'
 _BOT_AUTHORS = frozenset({'dependabot', 'github-actions', 'pre-commit-ci'})
@@ -93,7 +93,7 @@ def _reword_hint(rev_range: str) -> str:
     )
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Validate every human commit subject in the range and return an exit code."""
     parser = argparse.ArgumentParser(description='Check commit subjects on a branch.')
     parser.add_argument(

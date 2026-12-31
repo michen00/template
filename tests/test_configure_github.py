@@ -30,7 +30,7 @@ def _constant(name: str) -> str:
     return found[1]
 
 
-_POLICIES = [line.split('|') for line in _constant('POLICIES').splitlines()]
+_POLICIES = tuple(line.split('|') for line in _constant('POLICIES').splitlines())
 
 _BLANK: dict[str, typing.Any] = {
     f'repos/{_REPO}': {

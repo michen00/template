@@ -37,13 +37,13 @@ _EXPRESSION = re.compile(r'\$\{\{(.*?)\}\}', re.DOTALL)
 _RUNNER_PROVIDED = frozenset({'github.action_path'})
 
 
-def _definition_files() -> list[Path]:
+def _definition_files() -> tuple[Path, ...]:
     """Return every workflow and composite action definition in the tree."""
     # `*.y*ml` rather than `*.yml`: a project derived from this one may reach for the
     # `.yaml` spelling, and a scan that quietly skipped those would still pass.
     workflows = sorted((_ROOT / '.github/workflows').glob('*.y*ml'))
     actions = sorted((_ROOT / '.github/actions').glob('*/action.y*ml'))
-    return workflows + actions
+    return *workflows, *actions
 
 
 def _run_blocks(node: object) -> Iterator[str]:
