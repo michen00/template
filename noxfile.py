@@ -20,7 +20,7 @@ import nox
 from nox.command import CommandFailed
 
 if typing.TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Generator, Sequence
 
 
 nox.needs_version = '>=2025.2.9'
@@ -31,10 +31,10 @@ _ANALYSIS_HOOKS = 'ty', 'basedpyright', 'pylint'
 
 
 @contextlib.contextmanager
-def _export_requirements(groups: Sequence[str] | None = None) -> Iterator[str]:
+def _export_requirements(groups: Sequence[str] | None = None) -> Generator[str]:
     """Yield a path to a temporary requirements.txt exported from uv.lock."""
     args = ['uv', 'export', '--format', 'requirements-txt', '--no-hashes']
-    if groups:
+    if groups is not None:
         for g in groups:
             args += ['--group', g]
     reqs = subprocess.check_output(args, text=True)
