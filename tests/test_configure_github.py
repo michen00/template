@@ -30,7 +30,7 @@ def _constant(name: str) -> str:
     return found[1]
 
 
-_POLICIES = [line.split('|') for line in _constant('POLICIES').splitlines()]
+_POLICIES = tuple(line.split('|') for line in _constant('POLICIES').splitlines())
 
 _BLANK: dict[str, typing.Any] = {
     f'repos/{_REPO}': {
@@ -197,9 +197,9 @@ def test_a_new_repository_gets_everything(tmp_path: Path) -> None:
         rule['type']: rule['parameters']
         for rule in bodies[f'repos/{_REPO}/rulesets']['rules']
     }
-    policies = [
+    policies = (
         body for path, body in run.writes if path == f'repos/{_REPO}/actions/policies'
-    ]
+    )
 
     assert run.code == 0, run.output
     assert len(run.writes) == 4 + len(_POLICIES)

@@ -76,7 +76,7 @@ def test_every_analysis_hook_runs_at_the_manual_stage() -> None:
 def test_the_analysis_legs_run_every_analysis_hook_once() -> None:
     """Split across the matrix legs, each analysis hook still runs exactly once."""
     legs = _ci()['jobs']['analysis']['strategy']['matrix']['hooks']
-    hooks = [hook for leg in legs for hook in leg.split()]
+    hooks = (hook for leg in legs for hook in leg.split())
     assert sorted(hooks) == sorted(_analysis_hooks())
 
 

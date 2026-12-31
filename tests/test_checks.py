@@ -97,7 +97,7 @@ def test_the_error_names_the_applied_bound(max_length: int | None, bound: int) -
 
 def test_commit_subjects_take_the_same_maximum() -> None:
     """check_commits passes its maximum through to every subject it checks."""
-    rows = [('0123456789abcdef', 'A Developer', _title(56))]
+    rows = (('0123456789abcdef', 'A Developer', _title(56)),)
     assert not check_commits(rows).ok
     assert check_commits(rows, max_length=72).ok
     assert check_commits(rows, max_length='off').ok
