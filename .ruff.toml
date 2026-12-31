@@ -24,6 +24,8 @@ extend-select = [
 ]
 preview = true  # for the D42x and DOC rules
 explicit-preview-rules = true  # keeps 'ALL' from selecting other preview rules
+allowed-confusables = ['µ', '×']  # micro and multiplication signs
+unfixable = ['T201']  # a stray print is reported, not deleted
 
 [lint.flake8-pytest-style]
 parametrize-values-type = 'tuple'
@@ -47,6 +49,7 @@ max-complexity = 15
 ]
 'noxfile.py' = ['S603']  # subprocess-without-shell-equals-true
 'tests/**/*.py' = [
+  'D100',  # undocumented-public-module
   'S101',  # assert
   'S603',  # subprocess-without-shell-equals-true
   'S607',  # start-process-with-partial-path

@@ -82,9 +82,9 @@ Adding or removing a dependency requires updating `pyproject.toml`, running `uv 
 
 ### Docstrings (Google Style)
 
-- Modules, classes, functions, and methods MUST include docstrings.
+- Modules, classes, functions, and methods MUST include docstrings. Test modules are the exception; see below.
 - Docstrings MUST begin immediately after opening quotes with a capital letter and end with a period.
-- Module docstrings SHOULD be noun phrases summarizing what the module provides, as class docstrings are (`Frame loading and S3 caching.`). Ruff `D401` does not check them. A test module's docstring SHOULD tell a reader what its name does not, such as what the tests pin, how to run them, an unusual setup, or an external dependency; `Tests for foo.bar.` adds nothing.
+- Module docstrings SHOULD be noun phrases summarizing what the module provides, as class docstrings are (`Frame loading and S3 caching.`). Ruff `D401` does not check them. A test module needs a docstring only when it adds information a reader needs, such as how to run the tests, an unusual setup, or an external dependency; `Tests for foo.bar.` adds nothing. `tests/**` is exempt from `D100`.
 - Class docstrings SHOULD be noun phrases. Function and method docstrings SHOULD be imperative-mood verb phrases. Exception: any callable returning `bool` MAY use a "Whether ..." state-predicate docstring.
 - `@property` docstrings for non-boolean return types SHOULD be noun phrases describing the computed value.
 - Class names SHOULD be noun-like. Function and method names SHOULD be verb-like for dynamic actions. Exception: any callable returning `bool` MAY use stative-predicate names such as `is_ready`, `has_data`, or `can_retry`.
