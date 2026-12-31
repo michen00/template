@@ -49,13 +49,13 @@ def test_an_argument_beats_the_environment(monkeypatch: pytest.MonkeyPatch) -> N
     assert subject_max_length(60) == 60
 
 
-@pytest.mark.parametrize('value', ['', ' ', '0', '-5', '7.5', 'seventy', '72 chars'])
+@pytest.mark.parametrize('value', ('', ' ', '0', '-5', '7.5', 'seventy', '72 chars'))
 def test_an_unusable_variable_falls_back_to_the_default(value: str) -> None:
     """A variable that is neither a positive whole number nor off falls back to 50."""
     assert subject_max_length(environ={'SUBJECT_MAX_LENGTH': value}) == 50
 
 
-@pytest.mark.parametrize('setting', ['off', 'OFF', ' Off ', 'none', 'false'])
+@pytest.mark.parametrize('setting', ('off', 'OFF', ' Off ', 'none', 'false'))
 def test_off_leaves_the_length_unchecked(setting: str) -> None:
     """`off`, or `none` or `false` in any case, turns the length rule off."""
     assert parse_max_length(setting) is None
@@ -71,7 +71,7 @@ def test_an_unchecked_length_keeps_every_other_rule() -> None:
     ]
 
 
-@pytest.mark.parametrize('first_word', ['Guard', 'URL-encode'])
+@pytest.mark.parametrize('first_word', ('Guard', 'URL-encode'))
 def test_a_capitalized_start_blocks(first_word: str) -> None:
     """A capital blocks, a capitalized verb included: it can be reworded."""
     found = check_subject(f'fix: {first_word} the empty body')
@@ -79,14 +79,14 @@ def test_a_capitalized_start_blocks(first_word: str) -> None:
     assert f"must start lowercase ('{first_word}')" in found.errors[0]
 
 
-@pytest.mark.parametrize('setting', ['', 'sixty', '0', '-3', '3.5'])
+@pytest.mark.parametrize('setting', ('', 'sixty', '0', '-3', '3.5'))
 def test_an_unusable_argument_is_an_error(setting: str) -> None:
     """An argument is the caller's own, so a bad one is raised rather than replaced."""
     with pytest.raises(ValueError, match='positive whole number or off'):
         subject_max_length(setting)
 
 
-@pytest.mark.parametrize(('max_length', 'bound'), [(None, 50), (40, 40)])
+@pytest.mark.parametrize(('max_length', 'bound'), ((None, 50), (40, 40)))
 def test_the_error_names_the_applied_bound(max_length: int | None, bound: int) -> None:
     """The length error reports the maximum that was actually applied."""
     found = check_subject(_title(51), label='title', max_length=max_length)
@@ -105,12 +105,12 @@ def test_commit_subjects_take_the_same_maximum() -> None:
 
 @pytest.mark.parametrize(
     ('rev_range', 'command'),
-    [
+    (
         ('origin/main..HEAD', 'git rebase -i origin/main,'),
         ('..HEAD', 'git rebase -i HEAD,'),
         ('main...HEAD', 'an interactive rebase onto'),
         ('HEAD', 'an interactive rebase onto'),
-    ],
+    ),
 )
 def test_the_reword_hint_names_a_base_only_for_a_two_dot_range(
     rev_range: str, command: str
